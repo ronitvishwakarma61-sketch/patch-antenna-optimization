@@ -1,48 +1,120 @@
-# ML-Based Antenna Design Optimization Using HFSS
+# ML-Based Antenna Design Optimization Using HFSS and Machine Learning
 
 ## Overview
 
-This project presents a machine-learning-based approach for optimizing the geometrical parameters of a microstrip patch antenna for a desired resonant frequency.
+This project presents a **machine-learning-assisted approach for microstrip patch antenna design and optimization** using electromagnetic simulation data generated in **Ansys HFSS**.
 
-The electromagnetic simulations were performed using **Ansys HFSS**, while machine learning was used to learn the relationship between antenna geometry, operating frequency, and S11 response.
+The project combines:
 
-The final system allows a user to enter a desired resonant frequency and obtain a predicted antenna geometry that can be directly implemented in HFSS.
+- Ansys HFSS electromagnetic simulation
+- Parametric antenna design
+- Machine learning
+- Surrogate modelling
+- Antenna parameter optimization
+- S-parameter analysis
+- Mutual-coupling analysis
+- MIMO antenna investigation
+- Python
+- Flask-based local web interface
 
-The project also includes a locally hosted web interface for interacting with the trained ML model.
+The main objective is to develop a system in which a user provides a **desired resonant frequency**, and the trained machine-learning models predict the antenna geometrical parameters required to obtain a design close to that frequency.
+
+The ML-generated antenna is subsequently validated using **full-wave HFSS simulation**.
 
 ---
 
-## Project Objectives
+# Project Objectives
 
 The main objectives of this project are:
 
-- Design and simulate a microstrip patch antenna using Ansys HFSS.
-- Perform parametric variation of the antenna geometry.
-- Generate an electromagnetic simulation dataset.
-- Study the relationship between antenna dimensions and resonant frequency.
-- Train machine-learning surrogate models using the HFSS-generated data.
-- Predict antenna parameters for a desired resonant frequency.
-- Predict the expected S11 performance of the predicted geometry.
-- Validate the ML-generated geometry using HFSS.
-- Develop a local web-based antenna optimization interface.
-- Extend the methodology toward MIMO antenna optimization.
+1. Design a microstrip patch antenna using Ansys HFSS.
+2. Perform parametric variation of the antenna dimensions.
+3. Generate a large electromagnetic simulation dataset.
+4. Study the relationship between antenna geometry and resonant frequency.
+5. Train a machine-learning model to predict resonant frequency.
+6. Train an S11 surrogate model to approximate the HFSS response.
+7. Develop an optimization method for a user-specified resonant frequency.
+8. Predict all variable antenna dimensions required for the optimized design.
+9. Validate the ML-generated geometry using HFSS.
+10. Investigate the effect of **patch placement and inter-patch spacing on mutual coupling**.
+11. Extend the antenna study toward a **2×2 MIMO configuration**.
+12. Develop a local web application for easy interaction with the trained models.
 
 ---
 
-## Antenna Parameters
+# Overall Project Workflow
 
-The optimization focuses on the following six variable parameters:
+```text
+                 ANTENNA DESIGN
+                       │
+                       ▼
+                  ┌─────────┐
+                  │   HFSS  │
+                  └────┬────┘
+                       │
+                       ▼
+              PARAMETRIC SWEEP
+                       │
+                       ▼
+              HFSS SIMULATION DATA
+                       │
+                       ▼
+              DATA PREPROCESSING
+                       │
+             ┌─────────┴─────────┐
+             ▼                   ▼
+     FREQUENCY MODEL        S11 MODEL
+             │                   │
+             └─────────┬─────────┘
+                       ▼
+                ML OPTIMIZATION
+                       │
+                       ▼
+             PREDICTED GEOMETRY
+                       │
+                       ▼
+                 HFSS VALIDATION
+                       │
+                       ▼
+              OPTIMIZED ANTENNA
+                       │
+                       ▼
+             MIMO / COUPLING STUDY
+                       │
+                       ▼
+                 FINAL ANALYSIS
+```
+
+---
+
+# 1. Single Patch Antenna Design
+
+The initial stage of the project focused on the design and optimization of a **single microstrip patch antenna**.
+
+The antenna uses an **FR4 epoxy substrate** and an inset-fed microstrip configuration.
+
+The antenna geometry was created in HFSS and the relevant geometrical parameters were made variable for the parametric study.
+
+## Variable Parameters
+
+The following six parameters were varied during the optimization:
 
 | Parameter | Description | Unit |
 |---|---|---|
-| Feed_L | Feed line length | mm |
-| Feed_W | Feed line width | mm |
-| Inset_D | Inset feed depth | mm |
-| Inset_G | Inset gap | mm |
-| Patch_L | Patch length | mm |
-| Patch_W | Patch width | mm |
+| `Feed_L` | Feed line length | mm |
+| `Feed_W` | Feed line width | mm |
+| `Inset_D` | Inset feed depth | mm |
+| `Inset_G` | Inset gap | mm |
+| `Patch_L` | Patch length | mm |
+| `Patch_W` | Patch width | mm |
 
-The following parameters were kept constant during the optimization:
+These parameters were selected because they influence the impedance matching and resonant behaviour of the patch antenna.
+
+---
+
+# 2. Constant Antenna Parameters
+
+The following parameters were kept constant during the single-patch parametric optimization.
 
 | Parameter | Value | Unit |
 |---|---:|---|
@@ -53,39 +125,34 @@ The following parameters were kept constant during the optimization:
 | Airbox Height | 25 | mm |
 | Airbox Size | 25 | mm |
 | Port Height | 10 | mm |
-| Design Frequency | 3.5 | GHz |
 
-The substrate used in the antenna design is FR4 epoxy.
-
----
-
-# Machine Learning Approach
-
-## Dataset Generation
-
-The dataset was generated by performing parameter variations in Ansys HFSS.
-
-For each antenna geometry, the S11 response was obtained over the frequency range.
-
-The generated dataset contains:
-
-- Antenna geometry parameters
-- Frequency
-- S11 magnitude in dB
-
-The final dataset used for surrogate modelling contains approximately:
-
-**155,989 simulation samples**
-
-corresponding to approximately:
-
-**389 unique antenna geometries**
+The exact HFSS design files included in this repository should be used as the final reference for the complete antenna geometry and simulation setup.
 
 ---
 
-## Dataset Structure
+# 3. HFSS Parametric Sweep
 
-The main dataset contains the following columns:
+The six variable parameters were varied in HFSS to generate different antenna geometries.
+
+For each geometry, an electromagnetic simulation was performed over a frequency range.
+
+The resulting S11 response was recorded for each frequency point.
+
+The resulting dataset was then used as the input for machine-learning model development.
+
+---
+
+# 4. Dataset
+
+The final HFSS-generated dataset contains approximately:
+
+- **155,989 simulation samples**
+- **389 unique antenna geometries**
+- Frequency range approximately **2.5–4.5 GHz**
+
+Each row represents an HFSS S11 measurement for a particular antenna geometry at a particular frequency.
+
+## Dataset Columns
 
 ```text
 Feed_L [mm]
@@ -98,25 +165,26 @@ Freq [GHz]
 dB(S(1,1)) []
 ```
 
-Example:
+## Example Dataset
 
-| Feed_L | Feed_W | Inset_D | Inset_G | Patch_L | Patch_W | Frequency | S11 |
+| Feed_L (mm) | Feed_W (mm) | Inset_D (mm) | Inset_G (mm) | Patch_L (mm) | Patch_W (mm) | Freq (GHz) | S11 (dB) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 20.41 | 2.93 | 6.37 | 1.07 | 20.04 | 25.74 | 3.485 | -36.48 |
 | 20.43 | 3.19 | 6.83 | 0.63 | 19.92 | 25.84 | 3.500 | -35.41 |
 | 20.76 | 3.06 | 6.54 | 0.68 | 19.80 | 26.56 | 3.510 | -34.81 |
+| 20.68 | 3.27 | 6.15 | 0.98 | 19.86 | 26.60 | 3.505 | -33.79 |
 
 ---
 
-# ML Models
+# 5. Machine Learning Models
 
-Two machine-learning models were developed.
+Two regression models were developed for the antenna optimization system.
 
-## 1. Resonant Frequency Model
+## Model 1 — Resonant Frequency Prediction
 
-The frequency model predicts the resonant frequency of an antenna from its six geometrical parameters.
+The first model predicts the resonant frequency from the six antenna geometry parameters.
 
-### Input
+### Inputs
 
 ```text
 Feed_L
@@ -133,7 +201,7 @@ Patch_W
 Resonant Frequency
 ```
 
-The model achieved:
+## Model Performance
 
 | Metric | Result |
 |---|---:|
@@ -141,15 +209,17 @@ The model achieved:
 | RMSE | 0.17599 GHz |
 | R² | 0.82452 |
 
-The model therefore captures a significant relationship between antenna geometry and resonant frequency.
+The model achieved an R² of approximately **0.825**, indicating that the model learned a substantial relationship between the antenna geometry and its resonant frequency.
 
 ---
 
-## 2. S11 Surrogate Model
+# 6. S11 Surrogate Model
 
-The second model predicts the S11 response at a given frequency.
+The second model acts as a **surrogate model for the HFSS S11 response**.
 
-### Input
+Instead of running a complete HFSS simulation for every candidate antenna, the trained model provides a rapid approximation of the expected S11 value.
+
+### Inputs
 
 ```text
 Feed_L
@@ -167,7 +237,7 @@ Frequency
 S11 (dB)
 ```
 
-The model achieved:
+## Model Performance
 
 | Metric | Result |
 |---|---:|
@@ -175,42 +245,43 @@ The model achieved:
 | RMSE | 1.2792 dB |
 | R² | 0.7691 |
 
-This model is used as a fast approximation of the HFSS electromagnetic simulation.
+The S11 surrogate model achieved an R² of approximately **0.769**.
+
+The model is therefore useful for rapid candidate evaluation, while HFSS remains the final electromagnetic validation method.
 
 ---
 
-# Optimization Method
+# 7. Antenna Optimization
 
-The trained models are combined to search for an antenna geometry that satisfies a user-defined target frequency.
+The trained models were combined to create an ML-based antenna optimization workflow.
 
-For a target frequency:
+The user provides a target resonant frequency.
+
+For example:
 
 ```text
-f_target
+Target Frequency = 3.5 GHz
 ```
 
-candidate antenna geometries are evaluated using the ML models.
+The optimizer searches through candidate antenna geometries and evaluates them using the trained ML models.
 
-The optimization considers:
+The optimization attempts to find a geometry that:
 
-1. Difference between predicted and target resonant frequency.
-2. Predicted S11 value.
-3. Physical parameter constraints.
-4. Overall antenna performance.
+- Produces a resonant frequency close to the target.
+- Provides a strong predicted S11 response.
+- Remains within the antenna parameter ranges represented in the training data.
 
-The objective is to find a geometry that resonates close to the requested frequency while maintaining a strong S11 response.
+The final output contains the six variable dimensions required to construct the antenna.
 
 ---
 
-# Example: 3.5 GHz Optimization
+# 8. 3.5 GHz Optimization Example
 
-One of the main validation cases was performed for a target frequency of:
+A major validation case was performed for a target frequency of:
 
-```text
-3.5 GHz
-```
+## 3.5 GHz
 
-The ML optimizer generated the following antenna geometry:
+The ML optimizer produced the following antenna geometry:
 
 | Parameter | ML Predicted Value |
 |---|---:|
@@ -221,84 +292,203 @@ The ML optimizer generated the following antenna geometry:
 | Patch_L | 19.89710 mm |
 | Patch_W | 25.83903 mm |
 
-The ML model predicted:
+The corresponding ML prediction was:
 
-```text
-Predicted Resonance = 3.50002 GHz
-Frequency Error = 0.00002 GHz
-Predicted S11 = -27.73490 dB
-```
+| Parameter | Result |
+|---|---:|
+| Target Frequency | 3.50000 GHz |
+| Predicted Resonance | 3.50002 GHz |
+| Frequency Error | 0.00002 GHz |
+| Predicted S11 | -27.73490 dB |
 
 ---
 
-# HFSS Validation
+# 9. HFSS Validation
 
-The predicted antenna geometry was then implemented in Ansys HFSS.
+The ML-generated geometry was then implemented in Ansys HFSS to determine whether the predicted dimensions actually produce the desired electromagnetic response.
 
-The actual HFSS result was:
+The HFSS validation produced:
 
 ```text
 Resonant Frequency = 3.500 GHz
 Minimum S11 = -38.2848 dB
 ```
 
-The HFSS result confirms that the ML-generated geometry successfully produced resonance at the desired frequency.
-
-### ML vs HFSS
+## ML vs HFSS
 
 | Parameter | ML Prediction | HFSS Result |
 |---|---:|---:|
 | Target Frequency | 3.500 GHz | 3.500 GHz |
 | Resonant Frequency | 3.50002 GHz | 3.500 GHz |
 | Frequency Error | 0.00002 GHz | — |
-| S11 | -27.73 dB | -38.28 dB |
+| S11 | -27.73490 dB | -38.2848 dB |
 
-The difference in S11 demonstrates that the surrogate model provides an approximation of the electromagnetic response, while HFSS remains the final validation tool.
+The predicted resonant frequency was extremely close to the target.
 
----
+The HFSS simulation also produced a considerably deeper S11 minimum than predicted by the surrogate model.
 
-# Important Observation
+This highlights an important characteristic of the system:
 
-The model was particularly successful for the 3.5 GHz design.
-
-The predicted geometry was very close to an HFSS design that achieved a deep S11 minimum near the target frequency.
-
-This demonstrates the potential of combining:
-
-**HFSS → Dataset → Machine Learning → Optimization → HFSS Validation**
-
-to reduce the amount of manual electromagnetic simulation required during antenna design.
+> **The ML model is used for rapid prediction and optimization, while HFSS is used as the final electromagnetic validation tool.**
 
 ---
 
-# Web-Based Antenna Optimizer
+# 10. Patch Placement and Mutual Coupling Study
 
-A local web interface was developed using Flask.
+In addition to optimizing the single patch antenna, a separate study was performed to investigate the effect of **patch placement and spacing on mutual coupling**.
 
-The interface allows the user to:
+This study is particularly important for extending the single-patch design toward multi-element and MIMO antenna systems.
 
-1. Enter the desired resonant frequency.
-2. Run the ML optimization.
-3. Display the predicted antenna geometry.
-4. Display the predicted resonant frequency.
-5. Display the frequency error.
-6. Display the predicted S11.
-7. Display the fixed antenna parameters required to construct the complete antenna.
+Two major patch arrangements were investigated:
 
-### Interface
-
-The application provides a simple engineering-oriented dashboard for using the trained models without requiring the user to run the ML code manually.
+- **Face-to-face**
+- **Side-by-side**
 
 ---
 
-# Technology Stack
+## 10.1 Face-to-Face Configuration
+
+In the face-to-face configuration, the antenna patches were positioned opposite each other.
+
+The distance between the patches was treated as a variable.
+
+A parametric HFSS sweep was performed by changing the inter-patch distance.
+
+For the face-to-face configuration, the distance was swept over the selected design range with:
+
+```text
+Start = 2 mm
+Stop  = 40 mm
+Step  = 0.25 mm
+```
+
+The resulting S-parameter responses were analyzed to study the effect of separation on electromagnetic coupling.
+
+---
+
+## 10.2 Side-by-Side Configuration
+
+A side-by-side configuration was also investigated in which the antenna patches were positioned adjacent to each other.
+
+The inter-patch distance was varied and the resulting S-parameter responses were compared.
+
+This allows the influence of the physical arrangement of the patches on coupling and isolation to be studied.
+
+---
+
+# 11. Mutual Coupling Analysis
+
+Mutual coupling between antenna elements was evaluated using the transmission S-parameters.
+
+The analysis included parameters such as:
+
+```text
+S12
+S13
+S14
+```
+
+These parameters provide information about the electromagnetic interaction between different antenna elements.
+
+In general, a lower coupling magnitude corresponds to better isolation between the antenna elements.
+
+The study therefore investigates the relationship:
+
+```text
+Patch Placement
+       ↓
+Inter-Patch Distance
+       ↓
+Electromagnetic Coupling
+       ↓
+Mutual Coupling / Isolation
+```
+
+The results of this study provide a basis for selecting suitable patch arrangements and spacing for the subsequent MIMO design.
+
+---
+
+# 12. 2×2 MIMO Antenna Extension
+
+The project was extended toward a **2×2 MIMO microstrip patch antenna configuration**.
+
+The MIMO study considers the interaction between multiple antenna elements rather than optimizing each patch independently.
+
+The analysis includes:
+
+- S-parameter response
+- Return loss
+- Mutual coupling
+- Inter-element interaction
+- Radiation characteristics
+- Patch placement
+- Inter-element spacing
+
+The MIMO design therefore builds upon the findings from both:
+
+1. Single-patch optimization
+2. Mutual-coupling and patch-placement analysis
+
+---
+
+# 13. Radiation Pattern Analysis
+
+Radiation patterns were obtained from HFSS to evaluate the electromagnetic behaviour of the antenna.
+
+The radiation-pattern analysis provides information about:
+
+- Directionality
+- Main radiation direction
+- Beam characteristics
+- Overall radiation behaviour
+
+Radiation patterns are included in the project results and presentation material.
+
+For the MIMO configuration, radiation characteristics were also investigated to evaluate the behaviour of the multi-element antenna system.
+
+---
+
+# 14. Local Web Application
+
+A local web application was developed using **Flask** to provide a user-friendly interface for the ML antenna optimizer.
+
+The application allows the user to enter a target resonant frequency and obtain the predicted antenna dimensions.
+
+### User Input
+
+```text
+Target Resonant Frequency
+```
+
+### Model Output
+
+```text
+Feed_L
+Feed_W
+Inset_D
+Inset_G
+Patch_L
+Patch_W
+Predicted Resonance
+Frequency Error
+Predicted S11
+```
+
+The interface also displays the constant antenna parameters required to construct the complete antenna.
+
+This allows the ML model to be used without directly interacting with the Python training code.
+
+---
+
+# 15. Technology Stack
 
 ## Electromagnetic Simulation
 
-- Ansys HFSS 2025 R2.4
-- Parametric antenna modelling
+- Ansys HFSS
+- Parametric modelling
 - S-parameter analysis
-- Radiation pattern analysis
+- Radiation-pattern analysis
+- Antenna geometry optimization
 
 ## Machine Learning
 
@@ -307,6 +497,7 @@ The application provides a simple engineering-oriented dashboard for using the t
 - Pandas
 - Scikit-learn
 - Extra Trees Regression
+- Joblib
 
 ## Web Application
 
@@ -315,65 +506,24 @@ The application provides a simple engineering-oriented dashboard for using the t
 - CSS
 - JavaScript
 
-## Development Environment
+## Development
 
 - Python 3.13
-- Local Windows environment
+- Windows
+- Local Flask server
 
 ---
 
-# Project Workflow
-
-```text
-          Antenna Geometry
-                 │
-                 ▼
-            ┌─────────┐
-            │   HFSS  │
-            └────┬────┘
-                 │
-                 ▼
-       Parametric Simulations
-                 │
-                 ▼
-          HFSS Dataset
-                 │
-                 ▼
-        Data Preprocessing
-                 │
-                 ▼
-       ┌───────────────────┐
-       │ Machine Learning  │
-       │     Models        │
-       └─────────┬─────────┘
-                 │
-        ┌────────┴─────────┐
-        ▼                  ▼
- Frequency Model       S11 Model
-        │                  │
-        └────────┬─────────┘
-                 ▼
-          ML Optimization
-                 │
-                 ▼
-       Predicted Geometry
-                 │
-                 ▼
-            HFSS Validation
-                 │
-                 ▼
-       Final Antenna Design
-```
-
----
-
-# Repository Structure
+# 16. Repository Structure
 
 ```text
 Antenna-ML-Optimization/
 │
-├── app.py
+├── README.md
 ├── requirements.txt
+├── .gitignore
+│
+├── app.py
 ├── model_config.json
 │
 ├── models/
@@ -402,25 +552,37 @@ Antenna-ML-Optimization/
 ├── presentation/
 │   └── Antenna_ML_Optimization.pptx
 │
-└── README.md
+└── report/
+    └── Antenna_ML_Report.pdf
 ```
+
+The exact files may vary depending on the final project organization.
 
 ---
 
-# Running the Web Application
+# 17. Installation
 
 Clone the repository:
 
 ```bash
 git clone <YOUR_GITHUB_REPOSITORY_URL>
+```
+
+Enter the project directory:
+
+```bash
 cd Antenna-ML-Optimization
 ```
 
-Install the required packages:
+Install the required Python packages:
 
 ```bash
 pip install -r requirements.txt
 ```
+
+---
+
+# 18. Running the Web Application
 
 Start the Flask application:
 
@@ -428,31 +590,31 @@ Start the Flask application:
 python app.py
 ```
 
-The application will be available at:
+The terminal should display:
+
+```text
+* Running on http://127.0.0.1:5000
+```
+
+Open the following address in a web browser:
 
 ```text
 http://127.0.0.1:5000
 ```
 
-Open the address in a web browser.
+The local antenna optimization interface will then be available.
 
 ---
 
-# Example Use Case
+# 19. Example Application
 
-Suppose the desired resonant frequency is:
+For a target frequency of:
 
 ```text
 3.5 GHz
 ```
 
-The user enters:
-
-```text
-3.5
-```
-
-The ML optimizer generates a candidate antenna geometry:
+the ML optimizer can produce:
 
 ```text
 Feed_L  = 20.42885 mm
@@ -463,81 +625,146 @@ Patch_L = 19.89710 mm
 Patch_W = 25.83903 mm
 ```
 
-The predicted resonance is approximately:
+with a predicted resonance of approximately:
 
 ```text
 3.50002 GHz
 ```
 
-The geometry can then be implemented in HFSS and electromagnetically validated.
+The design can then be implemented in HFSS for full-wave validation.
 
 ---
 
-# MIMO Extension
+# 20. Key Findings
 
-The project also investigates a **2×2 MIMO microstrip patch antenna** configuration.
+The project produced several important findings.
 
-The MIMO design includes four patch elements and investigates parameters such as:
+### Single-Patch Optimization
 
-- Element arrangement
-- Inter-element spacing
-- Mutual coupling
-- S-parameters
-- Radiation characteristics
+The machine-learning models were able to learn the relationship between the antenna geometry and its electromagnetic response.
 
-The MIMO simulations provide a foundation for extending the ML optimization approach from a single patch antenna to multi-element antenna systems.
+The resonant-frequency model achieved:
+
+```text
+R² = 0.82452
+```
+
+while the S11 surrogate model achieved:
+
+```text
+R² = 0.7691
+```
+
+### 3.5 GHz Design
+
+For the 3.5 GHz target, the ML optimizer generated a geometry whose predicted resonant frequency was:
+
+```text
+3.50002 GHz
+```
+
+The corresponding HFSS validation produced:
+
+```text
+3.500 GHz
+```
+
+with a minimum S11 of approximately:
+
+```text
+-38.28 dB
+```
+
+### Mutual Coupling Study
+
+Changing the relative placement and spacing between antenna patches affects the electromagnetic interaction between the elements.
+
+The face-to-face and side-by-side configurations were therefore investigated to understand the influence of inter-patch distance on mutual coupling.
+
+### MIMO Extension
+
+The single-patch optimization and mutual-coupling study provide the foundation for extending the optimization methodology toward 2×2 MIMO antenna systems.
 
 ---
 
-# Results
+# 21. Limitations
 
-The project demonstrates that a machine-learning surrogate model can approximate HFSS electromagnetic behaviour and can be used to rapidly search for candidate antenna geometries.
-
-The major findings are:
-
-- The frequency prediction model achieved an R² of approximately **0.825**.
-- The S11 surrogate model achieved an R² of approximately **0.769**.
-- The ML optimizer successfully generated a geometry with a predicted resonance extremely close to the 3.5 GHz target.
-- HFSS validation confirmed resonance at approximately **3.5 GHz**.
-- The validated antenna achieved an S11 minimum of approximately **-38.28 dB**.
-- The ML approach can significantly reduce the number of HFSS simulations required during initial design exploration.
-
----
-
-# Limitations
-
-The ML models are trained only on the parameter ranges represented in the HFSS dataset.
+The current ML models are trained using the parameter ranges represented in the HFSS-generated dataset.
 
 Therefore:
 
-- Predictions outside the training range may be unreliable.
-- ML-predicted geometries must be validated using HFSS.
-- The S11 surrogate is an approximation and does not replace full-wave electromagnetic simulation.
-- Manufacturing tolerances and material variations are not currently included.
+- Predictions outside the training range may not be reliable.
+- ML predictions should be validated using HFSS.
+- The S11 model is a surrogate and does not replace full-wave electromagnetic simulation.
+- Manufacturing tolerances are not currently included.
+- Material-property variations are not explicitly modelled.
 - The current optimization focuses primarily on resonant frequency and S11.
+- The MIMO optimization requires further development for complete multi-objective optimization.
 
 ---
 
-# Future Work
+# 22. Future Work
 
-Potential improvements include:
+Future improvements include:
 
 - Increasing the HFSS dataset size.
-- Improving the S11 surrogate model.
-- Using neural networks or other regression models.
-- Multi-objective optimization.
-- Optimization of bandwidth.
-- Optimization of radiation efficiency.
-- Optimization of gain.
-- Mutual coupling minimization for MIMO antennas.
-- Prediction of complete S-parameter responses.
+- Improving the inverse-design model.
+- Improving S11 prediction accuracy.
+- Exploring neural-network-based surrogate models.
+- Multi-objective antenna optimization.
+- Bandwidth optimization.
+- Gain optimization.
+- Radiation-efficiency optimization.
+- Mutual-coupling minimization.
+- Complete MIMO optimization.
+- Prediction of multiple S-parameters.
+- Automatic HFSS geometry generation.
 - Automatic HFSS simulation from the web interface.
-- Automatic generation of HFSS geometry from ML predictions.
-- Fabrication and experimental validation of the optimized antenna.
+- Fabrication of the optimized antenna.
+- Experimental VNA measurements.
+- Comparison between simulated and measured results.
 
 ---
 
-# Author
+# 23. Reproducibility
+
+The repository contains the major components required to reproduce the ML-based optimization workflow:
+
+1. HFSS antenna designs
+2. HFSS-generated datasets
+3. Trained machine-learning models
+4. ML optimization code
+5. Flask web application
+6. Simulation results
+7. Presentation and documentation
+
+The general workflow is:
+
+```text
+Create HFSS Geometry
+        ↓
+Perform Parametric Sweep
+        ↓
+Export S-Parameters
+        ↓
+Prepare Dataset
+        ↓
+Train ML Models
+        ↓
+Evaluate Models
+        ↓
+Run Optimization
+        ↓
+Generate Antenna Dimensions
+        ↓
+Implement Dimensions in HFSS
+        ↓
+Validate Electromagnetic Performance
+```
+
+---
+
+# 24. Author
 
 **Ronit Vishwakarma**
 
@@ -546,6 +773,8 @@ VIT Chennai
 
 ---
 
-## Disclaimer
+# Disclaimer
 
-The machine-learning predictions in this project are intended for antenna design exploration and optimization. Final antenna performance should be verified using full-wave electromagnetic simulation and, where applicable, experimental measurements.
+This project is intended for research, educational, and antenna-design exploration purposes.
+
+Machine-learning predictions are approximations of electromagnetic simulation results. Final antenna performance should be verified using full-wave electromagnetic simulation and, where applicable, experimental measurements.
